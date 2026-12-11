@@ -48,15 +48,15 @@ input{width:100%;font:16px Inter,sans-serif;padding:11px;border-radius:12px;bord
 .grid button{background:var(--chip);border-radius:12px;padding:10px;text-align:left;font-size:14px}
 .grid button.on{outline:2px solid var(--g)}
 .grp{grid-column:1/-1;font-size:12px;color:var(--mut);margin-top:4px}
-.tfs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.tfs button{min-height:44px;border-radius:999px;background:var(--chip);font-weight:600}
+.tfs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.tfs button{margin:0}
+.tfs button{min-height:44px;border-radius:999px;background:var(--chip);font-weight:600;font-size:14px;padding:0}
 .tfs button.on{background:var(--g);color:#fff}
 </style>
 <div class="card">
   <div class="lbl"><span>ASSET</span><span class="mono" id="npairs"></span></div>
   <button class="asset" id="assetBtn" aria-expanded="false"><span class="flag" id="aFlag"></span><span><b class="mono" id="aName"></b><span class="mut sm" id="aSub"></span></span><span class="chev">▾</span></button>
-  <div class="grid" id="pairGrid" hidden></div>
-  <div class="lbl" style="margin-top:14px"><span>TIMEFRAME / EXPIRY</span></div>
+  <div id="picker" hidden><input id="q" placeholder="Pair search karo… (jaise usd, gold, apple)" style="margin-top:10px" autocomplete="off"><div class="grid" id="pairGrid"></div></div>
+  <div class="lbl" style="margin-top:14px"><span>TIMEFRAME / EXPIRY</span></div><style>.tfs{row-gap:6px}</style>
   <div class="tfs" id="tfs"></div>
 </div>
 
@@ -85,7 +85,7 @@ input{width:100%;font:16px Inter,sans-serif;padding:11px;border-radius:12px;bord
 .hist .res{margin-left:auto;font-weight:800;font-size:14px;white-space:nowrap}
 </style>
 <div class="card">
-  <div class="lbl"><span>RECENT SIGNALS</span><button class="sm mut" id="clr">Clear</button></div>
+  <div class="lbl"><span>RECENT SIGNALS</span><button class="sm mut" id="clr">Clear</button></div><div class="sm mut" style="margin:-4px 0 6px">Result pe tap karke WIN / LOSS / DRAW khud badal sakte ho (✎ = aapne badla).</div>
   <div id="hist"></div>
 </div>
 </section>
@@ -104,6 +104,7 @@ input{width:100%;font:16px Inter,sans-serif;padding:11px;border-radius:12px;bord
   <label class="sm mut" for="key" style="display:block;margin-top:12px">Twelve Data API key (forex ke liye, twelvedata.com pe free)</label>
   <input id="key" placeholder="key yahan paste karo">
   <div class="sm mut" style="margin-top:8px">Ye sirf aapke phone me save hota hai.</div>
+  <div class="sm" style="margin-top:12px;background:var(--chip);border-radius:12px;padding:10px"><b>Payout % kya hai?</b> Jeetne pe platform aapke paise pe kitna profit deta hai. 85% matlab ₹100 lagaye aur jeete to ₹185 wapas (₹85 profit), haare to poore ₹100 gaye. Isliye fayde ke liye 50% se zyada jeetna padta hai: 85% payout pe breakeven ~54% hai. Trade lagate waqt platform pe jo % dikhta hai wahi yahan daalo.</div>
 </div>
 </section>
 
@@ -113,7 +114,7 @@ input{width:100%;font:16px Inter,sans-serif;padding:11px;border-radius:12px;bord
   <div class="lbl"><span>YE KAISE KAAM KARTA HAI</span></div>
   <p>Generate dabate hi app us pair ki aakhri ~1000 live candles laata hai aur 6 indicators chalata hai: EMA 50 trend, EMA 9/21, MACD, RSI, Bollinger Bands aur Stochastic. 3 ya usse zyada indicators ek taraf hon to BUY/SELL aata hai, warna WAIT.</p>
   <p><b>Backtest win rate</b> batata hai ki yahi rule pichhli candles pe kitni baar sahi raha. <b>Aapka record</b> har signal ka expiry ke baad asli result check karke banta hai.</p>
-  <p><b>OTC pairs nahi hain</b>, kyunki unka price broker khud banata hai aur uska koi public data nahi hai. Forex Monday–Friday hi chalta hai, crypto 24x7.</p>
+  <p><b>OTC pe signal nahi milta</b>, kyunki unka price broker khud banata hai aur uska koi public data nahi hai. OTC pairs pe journal hai: apna trade log karo aur asli win rate dekho. <b>15s/30s</b> sirf crypto pe chalta hai. Forex Monday–Friday hi chalta hai, crypto 24x7.</p>
   <p>Koi indicator 100% sahi nahi hota. Win rate breakeven se lagataar upar na ho to real paisa mat lagao, pehle demo pe test karo.</p>
 </div>
 </section>
@@ -135,9 +136,15 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 
 const PAIRS=[
  ...[['BTCUSDT','Bitcoin','₿'],['ETHUSDT','Ethereum','Ξ'],['SOLUSDT','Solana','◎'],['BNBUSDT','BNB','◆'],['XRPUSDT','XRP','✕'],['DOGEUSDT','Dogecoin','Ð']].map(([s,n,f])=>({m:'crypto',s,name:s.replace('USDT','/USDT'),sub:n+' · Binance',f})),
- ...[['EUR/USD','Euro / US Dollar','€'],['GBP/USD','Pound / US Dollar','£'],['USD/JPY','US Dollar / Yen','¥'],['AUD/USD','Aussie / US Dollar','A$'],['USD/CAD','US Dollar / Canadian','C$'],['EUR/JPY','Euro / Yen','€'],['XAU/USD','Gold / US Dollar','Au']].map(([s,n,f])=>({m:'fx',s,name:s,sub:n,f}))
+ ...[['EUR/USD','Euro / US Dollar','€'],['GBP/USD','Pound / US Dollar','£'],['USD/JPY','US Dollar / Yen','¥'],['AUD/USD','Aussie / US Dollar','A$'],['USD/CAD','US Dollar / Canadian','C$'],['EUR/JPY','Euro / Yen','€'],['XAU/USD','Gold / US Dollar','Au']].map(([s,n,f])=>({m:'fx',s,name:s,sub:n,f})),
+ ...[['OTC Currencies','AED/CNY AUD/CAD AUD/CHF AUD/JPY AUD/NZD AUD/USD BHD/CNY CAD/CHF CAD/JPY CHF/JPY CHF/NOK EUR/CHF EUR/GBP EUR/HUF EUR/JPY EUR/NZD EUR/RUB EUR/TRY EUR/USD GBP/AUD GBP/JPY GBP/USD JOD/CNY KES/USD LBP/USD MAD/USD NGN/USD NZD/JPY NZD/USD OMR/CNY QAR/CNY SAR/CNY TND/USD UAH/USD USD/ARS USD/BDT USD/BRL USD/CAD USD/CHF USD/CLP USD/CNH USD/COP USD/DZD USD/EGP USD/IDR USD/INR USD/JPY USD/MXN USD/MYR USD/PHP USD/PKR USD/RUB USD/SGD USD/THB USD/VND YER/USD ZAR/USD'],
+   ['OTC Crypto','Bitcoin|Ethereum|Litecoin|Ripple|Dogecoin|Solana|Cardano|BNB|Polkadot|Toncoin|Avalanche|Chainlink|Polygon|TRON'],
+   ['OTC Commodities','Gold|Silver|Brent Oil|WTI Crude Oil|Natural Gas|Platinum|Palladium'],
+   ['OTC Indices','AUS 200|DAX 40|FTSE 100|CAC 40|Euro Stoxx 50|IBEX 35|Nikkei 225|US 100|SP 500|Dow Jones 30'],
+   ['OTC Stocks','Apple|Amazon|Microsoft|Tesla|Meta|Netflix|Alibaba|Boeing|Intel|McDonalds|Pfizer|Visa|Coca-Cola|ExxonMobil|Citigroup|AMD|Johnson and Johnson|American Express|Cisco|GameStop|Palantir|Coinbase']
+ ].flatMap(([g,l])=>(l.includes('|')?l.split('|'):l.split(' ')).map(x=>({m:'otc',g,s:x+' OTC',name:x+' OTC',sub:g+' · journal',f:'✎'})))
 ];
-const TF={'1m':60e3,'3m':180e3,'5m':300e3,'15m':900e3};
+const TF={'15s':15e3,'30s':30e3,'1m':60e3,'3m':180e3,'5m':300e3,'15m':900e3};
 let st={p:ls.get('sl_pair','BTCUSDT'),tf:ls.get('sl_tf','3m')},busy=false,lastRes=null;
 const pair=()=>PAIRS.find(p=>p.s===st.p)||PAIRS[0];
 $('pay').value=ls.get('sl_pay',85);$('key').value=ls.get('sl_key','');
@@ -146,23 +153,41 @@ $('pay').onchange=()=>{ls.set('sl_pay',+$('pay').value||85);renderPro()};$('key'
 /* ---------- UI: asset + timeframe ---------- */
 function renderAsset(){
   const p=pair();$('aFlag').textContent=p.f;$('aName').textContent=p.name;$('aSub').textContent=p.sub;$('npairs').textContent=PAIRS.length+' pairs';
-  $('pairGrid').innerHTML='<div class="grp">Crypto (24x7, free)</div>'+PAIRS.filter(x=>x.m==='crypto').map(btn).join('')+'<div class="grp">Forex (Mon–Fri, API key chahiye)</div>'+PAIRS.filter(x=>x.m==='fx').map(btn).join('');
-  $('tfs').innerHTML=Object.keys(TF).map(t=>`<button data-tf="${t}" class="${t===st.tf?'on':''}">${t}</button>`).join('');
+  renderGrid();
+  const tl=tfList();if(!tl.includes(st.tf))st.tf=tl.includes('1m')?'1m':tl[0];
+  $('tfs').innerHTML=tl.map(t=>`<button data-tf="${t}" class="${t===st.tf?'on':''}">${t}</button>`).join('');
+}
+const OTC_TF=['5s','10s','15s','30s','1m','2m','3m','5m','10m','15m','30m','1h'];
+const tfList=()=>pair().m==='otc'?OTC_TF:Object.keys(TF);
+function renderGrid(){
+  const q=($('q').value||'').trim().toLowerCase(),f=x=>!q||x.name.toLowerCase().includes(q)||x.sub.toLowerCase().includes(q);
+  const groups=[['Crypto (24x7, asli signal)',x=>x.m==='crypto'],['Forex (Mon–Fri, asli signal, API key chahiye)',x=>x.m==='fx'],...[...new Set(PAIRS.filter(x=>x.g).map(x=>x.g))].map(g=>[g+' (sirf journal)',x=>x.g===g])];
+  const html=groups.map(([t,fn])=>{const l=PAIRS.filter(x=>fn(x)&&f(x));return l.length?'<div class="grp">'+t+' · '+l.length+'</div>'+l.map(btn).join(''):''}).join('');
+  $('pairGrid').innerHTML=html||'<div class="grp">Koi pair nahi mila</div>';
 }
 const btn=p=>`<button class="mono ${p.s===st.p?'on':''}" data-p="${p.s}">${p.f} ${p.name}</button>`;
-$('assetBtn').onclick=()=>{const g=$('pairGrid'),o=g.hidden;g.hidden=!o;$('assetBtn').setAttribute('aria-expanded',o);document.querySelector('.chev').style.transform=o?'rotate(180deg)':''};
-$('pairGrid').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;st.p=b.dataset.p;ls.set('sl_pair',st.p);$('pairGrid').hidden=true;document.querySelector('.chev').style.transform='';lastRes=null;renderAsset();renderSig()};
+$('q').oninput=renderGrid;
+$('assetBtn').onclick=()=>{const g=$('picker'),o=g.hidden;g.hidden=!o;$('assetBtn').setAttribute('aria-expanded',o);document.querySelector('.chev').style.transform=o?'rotate(180deg)':''};
+$('pairGrid').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;st.p=b.dataset.p;ls.set('sl_pair',st.p);$('picker').hidden=true;$('q').value='';document.querySelector('.chev').style.transform='';lastRes=null;renderAsset();renderSig()};
 $('tfs').onclick=e=>{const b=e.target.closest('[data-tf]');if(!b)return;st.tf=b.dataset.tf;ls.set('sl_tf',st.tf);lastRes=null;renderAsset();renderSig()};
 document.querySelector('.nav').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;for(const x of document.querySelectorAll('.nav button'))x.classList.toggle('on',x===b);for(const t of ['sig','pro','help'])$('tab-'+t).hidden=t!==b.dataset.t;if(b.dataset.t==='pro')renderPro()};
 
 /* ---------- Data ---------- */
 function agg(K,n){const o=[];for(let i=K.length%n;i+n<=K.length;i+=n){const w=K.slice(i,i+n);o.push({t:w[0].t,o:w[0].o,h:Math.max(...w.map(x=>x.h)),l:Math.min(...w.map(x=>x.l)),c:w[n-1].c})}return o}
 async function load(p,tf){
+  if(p.m==='crypto'&&(tf==='15s'||tf==='30s')){
+    const n=tf==='15s'?15:30,need=320*n,pages=Math.ceil(need/1000),start=Date.now()-need*1000;
+    const rs=await Promise.all(Array.from({length:pages},(_,i)=>fetch(`https://api.binance.com/api/v3/klines?symbol=${p.s}&interval=1s&startTime=${start+i*1e6}&limit=1000`).then(r=>{if(!r.ok)throw new Error('Binance se data nahi aaya ('+r.status+')');return r.json()})));
+    const K=rs.flat().map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
+    const g=new Map();for(const k of K){const b=Math.floor(k.t/(n*1000));const x=g.get(b);if(!x)g.set(b,{...k,t:b*n*1000});else{x.h=Math.max(x.h,k.h);x.l=Math.min(x.l,k.l);x.c=k.c}}
+    const out=[...g.values()].sort((a,b)=>a.t-b.t);out.pop();return out;
+  }
   if(p.m==='crypto'){
     const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${p.s}&interval=${tf}&limit=1000`);
     if(!r.ok)throw new Error('Binance se data nahi aaya ('+r.status+')');
     return (await r.json()).map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
   }
+  if(tf==='15s'||tf==='30s')throw new Error('15s/30s sirf crypto pairs pe milta hai. Forex ke liye 1m ya usse bada chuno.');
   const key=ls.get('sl_key','');if(!key)throw new Error('Forex ke liye Profile me Twelve Data API key daalo.');
   const iv={'1m':'1min','3m':'1min','5m':'5min','15m':'15min'}[tf];
   const r=await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(p.s)}&interval=${iv}&outputsize=1000&apikey=${encodeURIComponent(key)}`);
@@ -208,6 +233,20 @@ const be=()=>1/(1+(ls.get('sl_pay',85)||85)/100);
 /* ---------- Signal card ---------- */
 function renderSig(err){
   const p=pair(),el=$('sigCard');
+  if(p.m==='otc'){
+    const o=ls.get('sl_otc',[]).filter(x=>x.name===p.name),w=o.filter(x=>x.res==='WIN').length,n=o.length,wr=n?w/n:0;
+    el.innerHTML=`<div class="sm mut mono">OTC JOURNAL · ${p.name} · ${st.tf}</div>
+    <div class="sm" style="text-align:left;margin:10px 0">OTC ka price broker khud banata hai aur uska live data public nahi hai, isliye app iska signal nahi banata. Yahan apna har OTC trade log karo, app aapka asli win rate nikaalega.</div>
+    <div class="lbl"><span>TRADE KI DIRECTION</span></div>
+    <div class="facts" style="margin-top:0"><button class="call buy" data-od="1" style="font-size:20px;margin:0;padding:10px;${st.od===1?'outline:2px solid var(--g)':''}">↗ UP</button><button class="call sell" data-od="-1" style="font-size:20px;margin:0;padding:10px;${st.od===-1?'outline:2px solid var(--r)':''}">↘ DOWN</button></div>
+    <div class="lbl"><span>RESULT LOG KARO</span></div>
+    <div class="facts" style="margin-top:0"><button class="big" data-or="WIN">✓ WIN</button><button class="big" data-or="LOSS" style="background:var(--r);box-shadow:none">✗ LOSS</button></div>
+    <div class="facts"><div><span class="sm mut">Is pair pe win rate</span><b class="${n&&wr>be()?'up':'dn'}">${n?(wr*100).toFixed(1)+'%':'—'}</b></div><div><span class="sm mut">Breakeven chahiye</span><b>${(be()*100).toFixed(1)}%</b></div></div>
+    <div class="sm mut" style="text-align:left">${n} trades logged.${n<30?' 30+ trades ke baad hi is % ka matlab banta hai.':''}</div>`;
+    for(const b of el.querySelectorAll('[data-od]'))b.onclick=()=>{st.od=+b.dataset.od;renderSig()};
+    for(const b of el.querySelectorAll('[data-or]'))b.onclick=()=>{const h=ls.get('sl_otc',[]);h.unshift({id:Date.now(),name:p.name,tf:st.tf,dir:st.od||0,res:b.dataset.or,t:Date.now()});ls.set('sl_otc',h.slice(0,500));renderSig();renderHist();renderPro()};
+    return;
+  }
   if(busy){el.innerHTML=`<div class="orb spin"></div><b>Analyzing market…</b><div class="sm mut mono">RSI · MACD · EMA · Bollinger · Stoch</div><div style="height:14px"></div><button class="big" disabled>ANALYZING…</button>`;return}
   if(!lastRes){el.innerHTML=`${err?`<div class="err">${err}</div>`:''}<div class="orb">✦</div><div class="mut">Ready to analyze <b class="mono" style="color:var(--ink)">${p.name} · ${st.tf}</b></div><div style="height:18px"></div><button class="big" id="gen">⚡ GENERATE SIGNAL</button>`;$('gen').onclick=gen;return}
   const R=lastRes,cls=R.dir>0?'buy':R.dir<0?'sell':'wait',txt=R.dir>0?'↗ BUY':R.dir<0?'↘ SELL':'WAIT';
@@ -225,7 +264,7 @@ function renderSig(err){
 async function gen(){
   if(busy)return;busy=true;renderSig();const p=pair(),tf=st.tf,t0=Date.now();
   try{
-    const K=await load(p,tf);if(K.length<120)throw new Error('Data kam hai, thodi der baad try karo.');
+    const K=await load(p,tf);if(K.length<100)throw new Error('Data kam hai, thodi der baad try karo.');
     const I=calc(K),i=K.length-1,v=votes(I,i),sc=total(v),dir=Math.abs(sc)>=THR?Math.sign(sc):0;
     const agree=v.filter(x=>x[1]===dir).length,bt=backtest(I);
     const pr=await price(p).catch(()=>K[i].c);
@@ -238,18 +277,20 @@ async function gen(){
 
 /* ---------- History + auto result check ---------- */
 function renderHist(){
-  const h=ls.get('sl_hist',[]);
-  $('hist').innerHTML=h.length?h.slice(0,20).map(x=>{const r=x.res==='WIN'?'<span class="res up">WIN</span>':x.res==='LOSS'?'<span class="res dn">LOSS</span>':x.res==='DRAW'?'<span class="res nu">DRAW</span>':x.res==='NA'?'<span class="res nu">—</span>':`<span class="res nu">${Math.max(0,Math.ceil((x.exp-Date.now())/1000))}s</span>`;
-    return `<div class="hist"><div class="ar ${x.dir>0?'buy':'sell'}">${x.dir>0?'↗':'↘'}</div><div><b class="mono">${x.name} · ${x.tf}</b><div class="sm mut">${new Date(x.t).toLocaleTimeString()} · ${x.agree}/6</div></div>${r}</div>`}).join(''):'<div class="sm mut">Abhi koi signal nahi. Generate dabao, har signal ka asli result yahan aayega.</div>';
+  const h=[...ls.get('sl_hist',[]),...ls.get('sl_otc',[]).map(x=>({...x,otc:1}))].sort((a,b)=>b.t-a.t);
+  $('hist').innerHTML=h.length?h.slice(0,20).map(x=>{const m=x.man?' ✎':'',k=`data-id="${x.id}" data-o="${x.otc?1:0}"`;const r=x.res==='WIN'?`<button class="res up" ${k}>WIN${m}</button>`:x.res==='LOSS'?`<button class="res dn" ${k}>LOSS${m}</button>`:x.res==='DRAW'?`<button class="res nu" ${k}>DRAW${m}</button>`:x.res==='NA'?`<button class="res nu" ${k}>Set ▸</button>`:`<button class="res nu" ${k}>${Math.max(0,Math.ceil((x.exp-Date.now())/1000))}s</button>`;
+    return `<div class="hist"><div class="ar ${x.dir>0?'buy':x.dir<0?'sell':''}" style="${x.dir?'':'background:var(--chip)'}">${x.dir>0?'↗':x.dir<0?'↘':'✎'}</div><div><b class="mono">${x.name} · ${x.tf}</b><div class="sm mut">${new Date(x.t).toLocaleTimeString()} · ${x.otc?'journal':x.agree+'/6'}</div></div>${r}</div>`}).join(''):'<div class="sm mut">Abhi koi signal nahi. Generate dabao, har signal ka asli result yahan aayega.</div>';
 }
-$('clr').onclick=()=>{ls.set('sl_hist',[]);renderHist();renderPro()};
+$('hist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const key=b.dataset.o==='1'?'sl_otc':'sl_hist',h=ls.get(key,[]),x=h.find(y=>String(y.id)===b.dataset.id);if(!x)return;
+  const cyc=['WIN','LOSS','DRAW'];x.res=cyc[(cyc.indexOf(x.res)+1)%3];x.man=1;ls.set(key,h);renderHist();renderPro();if(pair().m==='otc')renderSig()};
+$('clr').onclick=()=>{ls.set('sl_hist',[]);ls.set('sl_otc',[]);renderHist();renderPro()};
 let checking=false;
 async function checkDue(){
   if(checking)return;checking=true;const h=ls.get('sl_hist',[]);let ch=false;
   for(const x of h){if(x.res||Date.now()<x.exp)continue;const p=PAIRS.find(q=>q.s===x.s);if(!p){x.res='NA';ch=true;continue}
     try{let end;
       if(Date.now()-x.exp<90e3)end=await price(p);
-      else if(p.m==='crypto'){const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${p.s}&interval=1m&startTime=${x.exp-60e3}&limit=1`);const k=(await r.json())[0];end=k?+k[4]:null}
+      else if(p.m==='crypto'){const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${p.s}&interval=1s&startTime=${x.exp}&limit=1`);const k=(await r.json())[0];end=k?+k[1]:null}
       if(end==null){x.res='NA'}else{x.end=end;x.res=end===x.price?'DRAW':Math.sign(end-x.price)===x.dir?'WIN':'LOSS'}ch=true;
     }catch(e){if(Date.now()-x.exp>600e3){x.res='NA';ch=true}}}
   if(ch){ls.set('sl_hist',h);renderPro()}renderHist();checking=false;
@@ -258,7 +299,8 @@ setInterval(checkDue,3000);
 
 function renderPro(){
   const h=ls.get('sl_hist',[]),w=h.filter(x=>x.res==='WIN').length,l=h.filter(x=>x.res==='LOSS').length,n=w+l,wr=n?w/n:0;
-  $('proStats').innerHTML=[['Checked signals',n],['Win / Loss',w+' / '+l],['Aapka win rate',n?(wr*100).toFixed(1)+'%':'—'],['Breakeven',(be()*100).toFixed(1)+'%']].map(([a,b])=>`<div><span class="sm mut">${a}</span><b>${b}</b></div>`).join('');
+  const o=ls.get('sl_otc',[]),ow=o.filter(x=>x.res==='WIN').length;
+  $('proStats').innerHTML=[['App signals checked',n],['Win / Loss',w+' / '+l],['App signals win rate',n?(wr*100).toFixed(1)+'%':'—'],['Breakeven',(be()*100).toFixed(1)+'%'],['OTC trades logged',o.length],['OTC win rate',o.length?(ow/o.length*100).toFixed(1)+'%':'—']].map(([a,b])=>`<div><span class="sm mut">${a}</span><b>${b}</b></div>`).join('');
   $('proNote').textContent=n<30?'30+ signals check hone ke baad hi is win rate ka matlab banta hai.':wr>be()?'Abhi aap breakeven se upar ho. Aur data jodte raho, ek achha din kuch saabit nahi karta.':'Aapka asli win rate breakeven se neeche hai. Is setting pe real paisa lagane se loss hoga.';
 }
 
