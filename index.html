@@ -114,7 +114,7 @@ input{width:100%;font:16px Inter,sans-serif;padding:11px;border-radius:12px;bord
   <div class="lbl"><span>YE KAISE KAAM KARTA HAI</span></div>
   <p>Generate dabate hi app us pair ki aakhri ~1000 live candles laata hai aur 6 indicators chalata hai: EMA 50 trend, EMA 9/21, MACD, RSI, Bollinger Bands aur Stochastic. 3 ya usse zyada indicators ek taraf hon to BUY/SELL aata hai, warna WAIT.</p>
   <p><b>Backtest win rate</b> batata hai ki yahi rule pichhli candles pe kitni baar sahi raha. <b>Aapka record</b> har signal ka expiry ke baad asli result check karke banta hai.</p>
-  <p><b>OTC pe signal nahi milta</b>, kyunki unka price broker khud banata hai aur uska koi public data nahi hai. OTC pairs pe journal hai: apna trade log karo aur asli win rate dekho. <b>15s/30s</b> sirf crypto pe chalta hai. Forex Monday–Friday hi chalta hai, crypto 24x7.</p>
+  <p><b>OTC signal kaise banta hai:</b> OTC ka apna data public nahi hai, isliye app us pair ke <b>asli market</b> ka data leta hai (jaise Bitcoin OTC ke liye Binance ka BTC, EUR/USD OTC ke liye asli EUR/USD). Broker ka OTC price isse alag chal sakta hai, isliye har trade ka result journal me daalo aur dekho ye kitna match karta hai. Crypto OTC 24x7 chalta hai; currency, gold aur stocks OTC ka signal sirf tab milega jab asli market khula ho, aur iske liye Twelve Data key chahiye. <b>15s/30s</b> sirf crypto pe chalta hai. Forex Monday–Friday hi chalta hai, crypto 24x7.</p>
   <p>Koi indicator 100% sahi nahi hota. Win rate breakeven se lagataar upar na ho to real paisa mat lagao, pehle demo pe test karo.</p>
 </div>
 </section>
@@ -134,6 +134,9 @@ if(tg){try{tg.ready();tg.expand();document.documentElement.dataset.theme=tg.colo
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
+const PX={Bitcoin:'BTCUSDT',Ethereum:'ETHUSDT',Litecoin:'LTCUSDT',Ripple:'XRPUSDT',Dogecoin:'DOGEUSDT',Solana:'SOLUSDT',Cardano:'ADAUSDT',BNB:'BNBUSDT',Polkadot:'DOTUSDT',Toncoin:'TONUSDT',Avalanche:'AVAXUSDT',Chainlink:'LINKUSDT',Polygon:'POLUSDT',TRON:'TRXUSDT'};
+for(const k in PX)PX[k]={m:'crypto',s:PX[k]};
+Object.assign(PX,{Gold:{m:'fx',s:'XAU/USD'},Silver:{m:'fx',s:'XAG/USD'},Apple:{m:'fx',s:'AAPL'},Amazon:{m:'fx',s:'AMZN'},Microsoft:{m:'fx',s:'MSFT'},Tesla:{m:'fx',s:'TSLA'},Meta:{m:'fx',s:'META'},Netflix:{m:'fx',s:'NFLX'},Alibaba:{m:'fx',s:'BABA'},Boeing:{m:'fx',s:'BA'},Intel:{m:'fx',s:'INTC'},McDonalds:{m:'fx',s:'MCD'},Pfizer:{m:'fx',s:'PFE'},Visa:{m:'fx',s:'V'},'Coca-Cola':{m:'fx',s:'KO'},ExxonMobil:{m:'fx',s:'XOM'},Citigroup:{m:'fx',s:'C'},AMD:{m:'fx',s:'AMD'},'Johnson and Johnson':{m:'fx',s:'JNJ'},'American Express':{m:'fx',s:'AXP'},Cisco:{m:'fx',s:'CSCO'},GameStop:{m:'fx',s:'GME'},Palantir:{m:'fx',s:'PLTR'},Coinbase:{m:'fx',s:'COIN'}});
 const PAIRS=[
  ...[['BTCUSDT','Bitcoin','₿'],['ETHUSDT','Ethereum','Ξ'],['SOLUSDT','Solana','◎'],['BNBUSDT','BNB','◆'],['XRPUSDT','XRP','✕'],['DOGEUSDT','Dogecoin','Ð']].map(([s,n,f])=>({m:'crypto',s,name:s.replace('USDT','/USDT'),sub:n+' · Binance',f})),
  ...[['EUR/USD','Euro / US Dollar','€'],['GBP/USD','Pound / US Dollar','£'],['USD/JPY','US Dollar / Yen','¥'],['AUD/USD','Aussie / US Dollar','A$'],['USD/CAD','US Dollar / Canadian','C$'],['EUR/JPY','Euro / Yen','€'],['XAU/USD','Gold / US Dollar','Au']].map(([s,n,f])=>({m:'fx',s,name:s,sub:n,f})),
@@ -142,9 +145,10 @@ const PAIRS=[
    ['OTC Commodities','Gold|Silver|Brent Oil|WTI Crude Oil|Natural Gas|Platinum|Palladium'],
    ['OTC Indices','AUS 200|DAX 40|FTSE 100|CAC 40|Euro Stoxx 50|IBEX 35|Nikkei 225|US 100|SP 500|Dow Jones 30'],
    ['OTC Stocks','Apple|Amazon|Microsoft|Tesla|Meta|Netflix|Alibaba|Boeing|Intel|McDonalds|Pfizer|Visa|Coca-Cola|ExxonMobil|Citigroup|AMD|Johnson and Johnson|American Express|Cisco|GameStop|Palantir|Coinbase']
- ].flatMap(([g,l])=>(l.includes('|')?l.split('|'):l.split(' ')).map(x=>({m:'otc',g,s:x+' OTC',name:x+' OTC',sub:g+' · journal',f:'✎'})))
+ ].flatMap(([g,l])=>(l.includes('|')?l.split('|'):l.split(' ')).map(x=>{const px=PX[x]||(g==='OTC Currencies'?{m:'fx',s:x}:null);return {m:'otc',g,s:x+' OTC',name:x+' OTC',sub:px?g+' · '+px.s+' se signal':g+' · sirf journal',f:px?'◐':'✎',px}}))
 ];
-const TF={'15s':15e3,'30s':30e3,'1m':60e3,'3m':180e3,'5m':300e3,'15m':900e3};
+const TF={'5s':5e3,'10s':10e3,'15s':15e3,'30s':30e3,'1m':6e4,'2m':12e4,'3m':18e4,'5m':3e5,'10m':6e5,'15m':9e5,'30m':18e5,'1h':36e5};
+const MAIN_TF=['15s','30s','1m','3m','5m','15m'];
 let st={p:ls.get('sl_pair','BTCUSDT'),tf:ls.get('sl_tf','3m')},busy=false,lastRes=null;
 const pair=()=>PAIRS.find(p=>p.s===st.p)||PAIRS[0];
 $('pay').value=ls.get('sl_pay',85);$('key').value=ls.get('sl_key','');
@@ -158,10 +162,10 @@ function renderAsset(){
   $('tfs').innerHTML=tl.map(t=>`<button data-tf="${t}" class="${t===st.tf?'on':''}">${t}</button>`).join('');
 }
 const OTC_TF=['5s','10s','15s','30s','1m','2m','3m','5m','10m','15m','30m','1h'];
-const tfList=()=>pair().m==='otc'?OTC_TF:Object.keys(TF);
+const tfList=()=>pair().m==='otc'?OTC_TF:MAIN_TF;
 function renderGrid(){
   const q=($('q').value||'').trim().toLowerCase(),f=x=>!q||x.name.toLowerCase().includes(q)||x.sub.toLowerCase().includes(q);
-  const groups=[['Crypto (24x7, asli signal)',x=>x.m==='crypto'],['Forex (Mon–Fri, asli signal, API key chahiye)',x=>x.m==='fx'],...[...new Set(PAIRS.filter(x=>x.g).map(x=>x.g))].map(g=>[g+' (sirf journal)',x=>x.g===g])];
+  const groups=[['Crypto (24x7, asli signal)',x=>x.m==='crypto'],['Forex (Mon–Fri, asli signal, API key chahiye)',x=>x.m==='fx'],...[...new Set(PAIRS.filter(x=>x.g).map(x=>x.g))].map(g=>[g+' (asli market se signal + journal)',x=>x.g===g])];
   const html=groups.map(([t,fn])=>{const l=PAIRS.filter(x=>fn(x)&&f(x));return l.length?'<div class="grp">'+t+' · '+l.length+'</div>'+l.map(btn).join(''):''}).join('');
   $('pairGrid').innerHTML=html||'<div class="grp">Koi pair nahi mila</div>';
 }
@@ -174,30 +178,34 @@ document.querySelector('.nav').onclick=e=>{const b=e.target.closest('[data-t]');
 
 /* ---------- Data ---------- */
 function agg(K,n){const o=[];for(let i=K.length%n;i+n<=K.length;i+=n){const w=K.slice(i,i+n);o.push({t:w[0].t,o:w[0].o,h:Math.max(...w.map(x=>x.h)),l:Math.min(...w.map(x=>x.l)),c:w[n-1].c})}return o}
-async function load(p,tf){
-  if(p.m==='crypto'&&(tf==='15s'||tf==='30s')){
-    const n=tf==='15s'?15:30,need=320*n,pages=Math.ceil(need/1000),start=Date.now()-need*1000;
-    const rs=await Promise.all(Array.from({length:pages},(_,i)=>fetch(`https://api.binance.com/api/v3/klines?symbol=${p.s}&interval=1s&startTime=${start+i*1e6}&limit=1000`).then(r=>{if(!r.ok)throw new Error('Binance se data nahi aaya ('+r.status+')');return r.json()})));
-    const K=rs.flat().map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
-    const g=new Map();for(const k of K){const b=Math.floor(k.t/(n*1000));const x=g.get(b);if(!x)g.set(b,{...k,t:b*n*1000});else{x.h=Math.max(x.h,k.h);x.l=Math.min(x.l,k.l);x.c=k.c}}
+const bnFail=r=>{if(!r.ok)throw new Error('Binance se data nahi aaya ('+r.status+')');return r.json()};
+const kmap=d=>d.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
+async function loadCrypto(sym,tf){
+  if(tf.endsWith('s')){
+    const n=parseInt(tf),need=320*n,pages=Math.ceil(need/1000),start=Date.now()-need*1000;
+    const rs=await Promise.all(Array.from({length:pages},(_,i)=>fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=1s&startTime=${start+i*1e6}&limit=1000`).then(bnFail)));
+    const g=new Map();for(const k of kmap(rs.flat())){const b=Math.floor(k.t/(n*1000));const x=g.get(b);if(!x)g.set(b,{...k,t:b*n*1000});else{x.h=Math.max(x.h,k.h);x.l=Math.min(x.l,k.l);x.c=k.c}}
     const out=[...g.values()].sort((a,b)=>a.t-b.t);out.pop();return out;
   }
-  if(p.m==='crypto'){
-    const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${p.s}&interval=${tf}&limit=1000`);
-    if(!r.ok)throw new Error('Binance se data nahi aaya ('+r.status+')');
-    return (await r.json()).map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
-  }
-  if(tf==='15s'||tf==='30s')throw new Error('15s/30s sirf crypto pairs pe milta hai. Forex ke liye 1m ya usse bada chuno.');
-  const key=ls.get('sl_key','');if(!key)throw new Error('Forex ke liye Profile me Twelve Data API key daalo.');
-  const iv={'1m':'1min','3m':'1min','5m':'5min','15m':'15min'}[tf];
-  const r=await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(p.s)}&interval=${iv}&outputsize=1000&apikey=${encodeURIComponent(key)}`);
-  const d=await r.json();if(!d.values)throw new Error(d.message||'Twelve Data error');
-  const K=d.values.reverse().map(v=>({t:Date.parse(v.datetime.replace(' ','T')+'Z'),o:+v.open,h:+v.high,l:+v.low,c:+v.close}));
-  return tf==='3m'?agg(K,3):K;
+  const [iv,n]={'2m':['1m',2],'10m':['5m',2]}[tf]||[tf,1];
+  const K=kmap(await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000`).then(bnFail));
+  return n>1?agg(K,n):K;
 }
+async function loadFx(sym,tf){
+  if(tf.endsWith('s'))throw new Error('Seconds wala timeframe sirf crypto data pe milta hai. Is pair ke liye 1m ya usse bada chuno.');
+  const key=ls.get('sl_key','');if(!key)throw new Error('Iske liye Profile me Twelve Data API key daalo.');
+  const [iv,n]={'1m':['1min',1],'2m':['1min',2],'3m':['1min',3],'5m':['5min',1],'10m':['5min',2],'15m':['15min',1],'30m':['30min',1],'1h':['1h',1]}[tf];
+  const r=await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${iv}&outputsize=1000&apikey=${encodeURIComponent(key)}`);
+  const d=await r.json();if(!d.values)throw new Error((d.message||'Twelve Data error')+' (market band ho sakta hai)');
+  const K=d.values.reverse().map(v=>({t:Date.parse(v.datetime.replace(' ','T')+'Z'),o:+v.open,h:+v.high,l:+v.low,c:+v.close}));
+  return n>1?agg(K,n):K;
+}
+const src=p=>p.m==='otc'?p.px:{m:p.m,s:p.s};
+const load=(p,tf)=>{const s=src(p);return s.m==='crypto'?loadCrypto(s.s,tf):loadFx(s.s,tf)};
 async function price(p){
-  if(p.m==='crypto'){const r=await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${p.s}`);return +(await r.json()).price}
-  const r=await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(p.s)}&apikey=${encodeURIComponent(ls.get('sl_key',''))}`);const d=await r.json();if(!d.price)throw new Error('price');return +d.price;
+  const s=src(p);
+  if(s.m==='crypto'){const r=await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${s.s}`);return +(await r.json()).price}
+  const r=await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(s.s)}&apikey=${encodeURIComponent(ls.get('sl_key',''))}`);const d=await r.json();if(!d.price)throw new Error('price');return +d.price;
 }
 
 /* ---------- Indicators ---------- */
@@ -231,35 +239,43 @@ const fmt=v=>v>=100?v.toFixed(2):v>=1?v.toFixed(4):v.toPrecision(5);
 const be=()=>1/(1+(ls.get('sl_pay',85)||85)/100);
 
 /* ---------- Signal card ---------- */
-function renderSig(err){
-  const p=pair(),el=$('sigCard');
-  if(p.m==='otc'){
-    const o=ls.get('sl_otc',[]).filter(x=>x.name===p.name),w=o.filter(x=>x.res==='WIN').length,n=o.length,wr=n?w/n:0;
-    el.innerHTML=`<div class="sm mut mono">OTC JOURNAL · ${p.name} · ${st.tf}</div>
-    <div class="sm" style="text-align:left;margin:10px 0">OTC ka price broker khud banata hai aur uska live data public nahi hai, isliye app iska signal nahi banata. Yahan apna har OTC trade log karo, app aapka asli win rate nikaalega.</div>
-    <div class="lbl"><span>TRADE KI DIRECTION</span></div>
+function journal(p){
+  const o=ls.get('sl_otc',[]).filter(x=>x.name===p.name),w=o.filter(x=>x.res==='WIN').length,n=o.length,wr=n?w/n:0;
+  return `<div class="lbl" style="margin-top:14px"><span>OTC JOURNAL · TRADE KI DIRECTION</span></div>
     <div class="facts" style="margin-top:0"><button class="call buy" data-od="1" style="font-size:20px;margin:0;padding:10px;${st.od===1?'outline:2px solid var(--g)':''}">↗ UP</button><button class="call sell" data-od="-1" style="font-size:20px;margin:0;padding:10px;${st.od===-1?'outline:2px solid var(--r)':''}">↘ DOWN</button></div>
-    <div class="lbl"><span>RESULT LOG KARO</span></div>
+    <div class="lbl"><span>PLATFORM PE RESULT KYA AAYA?</span></div>
     <div class="facts" style="margin-top:0"><button class="big" data-or="WIN">✓ WIN</button><button class="big" data-or="LOSS" style="background:var(--r);box-shadow:none">✗ LOSS</button></div>
-    <div class="facts"><div><span class="sm mut">Is pair pe win rate</span><b class="${n&&wr>be()?'up':'dn'}">${n?(wr*100).toFixed(1)+'%':'—'}</b></div><div><span class="sm mut">Breakeven chahiye</span><b>${(be()*100).toFixed(1)}%</b></div></div>
+    <div class="facts"><div><span class="sm mut">Is OTC pair pe aapka win rate</span><b class="${n&&wr>be()?'up':'dn'}">${n?(wr*100).toFixed(1)+'%':'—'}</b></div><div><span class="sm mut">Breakeven chahiye</span><b>${(be()*100).toFixed(1)}%</b></div></div>
     <div class="sm mut" style="text-align:left">${n} trades logged.${n<30?' 30+ trades ke baad hi is % ka matlab banta hai.':''}</div>`;
-    for(const b of el.querySelectorAll('[data-od]'))b.onclick=()=>{st.od=+b.dataset.od;renderSig()};
-    for(const b of el.querySelectorAll('[data-or]'))b.onclick=()=>{const h=ls.get('sl_otc',[]);h.unshift({id:Date.now(),name:p.name,tf:st.tf,dir:st.od||0,res:b.dataset.or,t:Date.now()});ls.set('sl_otc',h.slice(0,500));renderSig();renderHist();renderPro()};
-    return;
-  }
-  if(busy){el.innerHTML=`<div class="orb spin"></div><b>Analyzing market…</b><div class="sm mut mono">RSI · MACD · EMA · Bollinger · Stoch</div><div style="height:14px"></div><button class="big" disabled>ANALYZING…</button>`;return}
-  if(!lastRes){el.innerHTML=`${err?`<div class="err">${err}</div>`:''}<div class="orb">✦</div><div class="mut">Ready to analyze <b class="mono" style="color:var(--ink)">${p.name} · ${st.tf}</b></div><div style="height:18px"></div><button class="big" id="gen">⚡ GENERATE SIGNAL</button>`;$('gen').onclick=gen;return}
+}
+function bindJournal(el,p){
+  for(const b of el.querySelectorAll('[data-od]'))b.onclick=()=>{st.od=+b.dataset.od;renderSig()};
+  for(const b of el.querySelectorAll('[data-or]'))b.onclick=()=>{const h=ls.get('sl_otc',[]);h.unshift({id:Date.now(),name:p.name,tf:st.tf,dir:st.od||0,res:b.dataset.or,t:Date.now()});ls.set('sl_otc',h.slice(0,500));renderSig();renderHist();renderPro()};
+}
+function sigHtml(p,err){
+  if(busy)return `<div class="orb spin"></div><b>Analyzing market…</b><div class="sm mut mono">RSI · MACD · EMA · Bollinger · Stoch</div><div style="height:14px"></div><button class="big" disabled>ANALYZING…</button>`;
+  if(!lastRes)return `${err?`<div class="err">${err}</div>`:''}<div class="orb">✦</div><div class="mut">Ready to analyze <b class="mono" style="color:var(--ink)">${p.name} · ${st.tf}</b></div><div style="height:18px"></div><button class="big" id="gen">⚡ GENERATE SIGNAL</button>`;
   const R=lastRes,cls=R.dir>0?'buy':R.dir<0?'sell':'wait',txt=R.dir>0?'↗ BUY':R.dir<0?'↘ SELL':'WAIT';
   const bt=R.bt,good=bt.n>=30&&bt.wr>be();
-  el.innerHTML=`<div class="sm mut mono">SIGNAL · ${p.name} · ${st.tf}</div>
+  return `<div class="sm mut mono">SIGNAL · ${p.name} · ${st.tf}</div>
   <div class="call ${cls}">${txt}</div>
   ${R.dir?`<div class="sm">Indicators agree: <b>${R.agree}/6</b></div><div class="bar"><i style="width:${R.agree/6*100}%"></i></div>`:`<div class="sm mut">Indicators kisi ek taraf nahi hain. Is waqt trade na lena hi behtar hai.</div>`}
-  <div class="facts"><div><span class="sm mut">Backtest win rate</span><b class="${good?'up':'dn'}">${(bt.wr*100).toFixed(1)}%</b></div><div><span class="sm mut">Breakeven chahiye</span><b>${(be()*100).toFixed(1)}%</b></div></div>
+  <div class="facts"><div><span class="sm mut">Backtest win rate${p.m==='otc'?' (asli market)':''}</span><b class="${good?'up':'dn'}">${(bt.wr*100).toFixed(1)}%</b></div><div><span class="sm mut">Breakeven chahiye</span><b>${(be()*100).toFixed(1)}%</b></div></div>
   <div class="sm mut" style="text-align:left">${bt.n<30?'Backtest me signals kam mile, is % pe bharosa mat karo.':good?'Pichhli '+bt.n+' signals me ye rule breakeven se upar raha. Gaarantee nahi hai.':'Pichhli '+bt.n+' signals me ye rule breakeven se neeche raha. Is pair/timeframe pe sambhal ke.'}</div>
   <div class="why">${R.v.map(([n,s,w])=>`<div><span>${n} <span class="mut">· ${w}</span></span><b class="${s>0?'up':s<0?'dn':'nu'}">${s>0?'UP':s<0?'DOWN':'—'}</b></div>`).join('')}</div>
   <div class="sm mut mono">${new Date(R.t).toLocaleTimeString()} · price ${fmt(R.price)}</div><div style="height:12px"></div>
   <button class="big" id="gen">⚡ GENERATE SIGNAL</button>`;
-  $('gen').onclick=gen;
+}
+function renderSig(err){
+  const p=pair(),el=$('sigCard');
+  if(p.m==='otc'&&!p.px){
+    el.innerHTML=`<div class="sm mut mono">OTC JOURNAL · ${p.name} · ${st.tf}</div><div class="sm" style="text-align:left;margin:10px 0">Is pair ka asli market data free me nahi milta, isliye iska signal nahi banta. Apna trade yahan log karo, app aapka win rate nikaalega.</div>`+journal(p);
+    bindJournal(el,p);return;
+  }
+  const note=p.m==='otc'?`<div class="sm" style="text-align:left;background:var(--chip);border-radius:12px;padding:10px;margin-bottom:12px">Ye signal <b>asli ${p.px.s} market</b> ke data se banta hai. Broker ka OTC price isse alag chal sakta hai, isliye result platform se dekh ke neeche log karo.</div>`:'';
+  el.innerHTML=note+sigHtml(p,err)+(p.m==='otc'&&!busy?journal(p):'');
+  if($('gen'))$('gen').onclick=gen;
+  if(p.m==='otc')bindJournal(el,p);
 }
 async function gen(){
   if(busy)return;busy=true;renderSig();const p=pair(),tf=st.tf,t0=Date.now();
@@ -270,7 +286,8 @@ async function gen(){
     const pr=await price(p).catch(()=>K[i].c);
     await new Promise(r=>setTimeout(r,Math.max(0,1200-(Date.now()-t0))));
     lastRes={dir,agree,v,bt,t:Date.now(),price:pr};
-    if(dir){const h=ls.get('sl_hist',[]);h.unshift({id:Date.now(),s:p.s,name:p.name,tf,dir,price:pr,t:Date.now(),exp:Date.now()+TF[tf],agree,res:null});ls.set('sl_hist',h.slice(0,60));renderHist()}
+    if(p.m==='otc'){if(dir)st.od=dir}
+    else if(dir){const h=ls.get('sl_hist',[]);h.unshift({id:Date.now(),s:p.s,name:p.name,tf,dir,price:pr,t:Date.now(),exp:Date.now()+TF[tf],agree,res:null});ls.set('sl_hist',h.slice(0,60));renderHist()}
     busy=false;renderSig();
   }catch(e){busy=false;lastRes=null;renderSig(e.message)}
 }
